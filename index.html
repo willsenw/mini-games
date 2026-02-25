@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Games</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <style>
+        body { margin:0; background:#f0f0f0; font-family:sans-serif; }
+        #menu { text-align:center; padding:20px; }
+        button { font-size:18px; margin:10px; padding:10px 20px; cursor:pointer; }
+        #game-container { display:none; margin:auto; width:100%; height:calc(100vh - 0px); max-width:1400px; }
+    </style>
+</head>
+<body>
+    <div id="menu">
+        <h1>Mini Game Profesi</h1>
+        <button onclick="startGame('paper')">Paper Work / 2-team</button>
+        <button onclick="startGame('paper_single')">Paper Work / Single-team</button>
+    </div>
+    <div id="game-container"></div>
+
+    <script>
+        let currentGame;
+
+        function startGame(gameName){
+            document.getElementById('menu').style.display='none';
+            document.getElementById('game-container').style.display='block';
+
+            if(currentGame) currentGame.destroy(true);
+
+            // Hapus script lama jika ada
+            const oldScript = document.getElementById('gameScript');
+            if(oldScript) oldScript.remove();
+
+            // Load main.js dari folder game
+            const script = document.createElement('script');
+            script.src = `games/${gameName}/main.js`;
+            script.id = 'gameScript';
+            script.onload = () => {
+                const config = {
+                    type: Phaser.AUTO,
+                    parent: 'game-container',
+                    backgroundColor: '#ffffff',
+                    physics: { default:'arcade', arcade:{ debug:false } },
+                    scale: {
+                        mode: Phaser.Scale.RESIZE,
+                        autoCenter: Phaser.Scale.CENTER_BOTH,
+                        width: 1100,
+                        height: 700
+                    },
+                    scene: window[gameName+'Scene']()
+                };
+                currentGame = new Phaser.Game(config);
+            };
+            document.body.appendChild(script);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+/* Styles for Paper Puzzle (kept minimal; Phaser canvas handles most visuals) */
+:root{
+    --paper-bg: #f7f9ff;
+    --panel-bg: #ffffff;
+}
+
+/* container hints if needed */
+#game-container{
+    background: linear-gradient(180deg,var(--paper-bg), #f1f5fb);
+    display:flex;align-items:center;justify-content:center;
+}
+
+/* Placeholder for future HTML UI components */
+.paper-info{
+    position:absolute; right:18px; top:18px; width:260px; padding:12px; background:var(--panel-bg); border-radius:10px; box-shadow:0 6px 18px rgba(20,30,80,0.08);
+}
+
+/* Make sure canvas doesn't overflow */
+canvas{ display:block; max-width:100%; height:auto; }
+
+/* assets folder is games/paper/assets */

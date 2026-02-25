@@ -1,0 +1,5 @@
+/* Styles for Paper Work — Single Player */
+body { font-family: sans-serif; }
+#game-container { background: linear-gradient(#f7f9ff,#ffffff); }
+/* Small helper for pointer cursors on interactive text */
+.interactive-text { cursor: pointer; }
