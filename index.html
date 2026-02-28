@@ -100,6 +100,8 @@
                 <button onclick="openInstructionBeforePlay('paper_single')">Paper Work / Single-team</button>
                 <button onclick="openInstructionBeforePlay('ticket_triage')">IT Support: Ticket Triage / 2-team</button>
                 <button onclick="openInstructionBeforePlay('ticket_sla')">IT Support: SLA Defender / Single</button>
+                <button onclick="openInstructionBeforePlay('sight_reading_sprint')">Sight Reading Sprint / 2-Player</button>
+                <button onclick="openInstructionBeforePlay('sight_reading_single')">Sight Reading Sprint / Single</button>
             </div>
         </div>
 
@@ -211,6 +213,32 @@
                     'Wrong answer: lose 1 life. SLA breach (timer hits 0): also lose 1 life.',
                     'P1=40pts (15s), P2=30pts (25s), P3=20pts (40s), P4=10pts (60s).',
                     'You have 3 lives. Resolve all 20 tickets to win!'
+                ]
+            },
+            sight_reading_sprint: {
+                title: 'Sight Reading Sprint (2 Player)',
+                description: 'Race to identify musical notes from a famous piano melody on the staff!',
+                instructions: [
+                    'A note from a famous piano piece appears on the musical staff in the center.',
+                    'Team A taps LEFT buttons · Team B taps RIGHT buttons.',
+                    'First correct tap scores a point!',
+                    'Wrong answer: your buttons are locked for 2 seconds — choose carefully!',
+                    'Notes use solfège: C=Do, D=Re, E=Mi, F=Fa, G=Sol, A=La, B=Si.',
+                    'First team to reach the win score wins. If time runs out, highest score wins.',
+                    'Select your game duration and win score on the next screen.'
+                ]
+            },
+            sight_reading_single: {
+                title: 'Sight Reading Sprint (Single Player)',
+                description: 'Identify as many notes as possible from a famous piano melody before time runs out!',
+                instructions: [
+                    'A note from a famous piano piece appears on the musical staff.',
+                    'Tap the correct note name button (A – G).',
+                    'Correct answer: +10 points + streak bonus (+5 per consecutive correct answer).',
+                    'Wrong answer: lose 1 life. You have 3 lives total.',
+                    'Notes use solfège: C=Do, D=Re, E=Mi, F=Fa, G=Sol, A=La, B=Si.',
+                    'Game ends when time runs out or all lives are lost.',
+                    'Select your game duration on the next screen.'
                 ]
             }
         };
