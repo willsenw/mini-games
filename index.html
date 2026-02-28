@@ -5,55 +5,479 @@
     <title>Mini Games</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
     <style>
-        body { margin:0; background:#f0f0f0; font-family:sans-serif; }
-        #menu { text-align:center; padding:20px; }
-        button { font-size:18px; margin:10px; padding:10px 20px; cursor:pointer; }
-        #game-container { display:none; margin:auto; width:100%; height:calc(100vh - 0px); max-width:1400px; }
+        :root{
+            --bg:#f3f6fb;
+            --panel:#ffffff;
+            --text:#111827;
+            --muted:#6b7280;
+            --line:#d1d5db;
+            --accent:#2563eb;
+        }
+        *{ box-sizing:border-box; }
+        body { margin:0; background:var(--bg); color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+        #app{ width:100%; min-height:100vh; display:flex; flex-direction:column; }
+
+        #menu { text-align:center; padding:24px; max-width:760px; margin:0 auto; }
+        #menu p { color:var(--muted); margin-top:0; }
+        .menu-buttons{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; }
+        button { font-size:16px; margin:0; padding:10px 16px; cursor:pointer; border:1px solid var(--line); border-radius:10px; background:#fff; }
+        button:hover{ border-color:#9ca3af; }
+
+        #game-shell{ display:none; width:100%; min-height:100vh; padding:8px; }
+        #game-shell.active{ display:flex; flex-direction:column; }
+        #top-bar{
+            display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;
+            padding:8px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+            box-shadow:0 4px 16px rgba(0,0,0,.06);
+        }
+        #top-bar .group{ display:flex; gap:8px; flex-wrap:wrap; }
+        #top-bar button{ font-size:14px; padding:8px 12px; }
+
+        #viewport{
+            position:relative;
+            margin:10px auto 0;
+            width:100%;
+            max-width:1600px;
+            flex:1;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            min-height:0;
+        }
+        #game-container {
+            width:100%;
+            height:100%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            border-radius:14px;
+            overflow:hidden;
+            border:1px solid var(--line);
+            background:linear-gradient(180deg,#f8fbff,#eef3fb);
+        }
+
+        .modal-backdrop{
+            position:fixed; inset:0; background:rgba(15,23,42,.56);
+            display:none; align-items:center; justify-content:center;
+            padding:16px; z-index:2000;
+        }
+        .modal-backdrop.show{ display:flex; }
+        .modal{
+            width:min(780px, 100%);
+            max-height:90vh;
+            overflow:auto;
+            background:var(--panel);
+            border-radius:14px;
+            border:1px solid var(--line);
+            padding:18px;
+            box-shadow:0 10px 28px rgba(0,0,0,.18);
+        }
+        .modal h2{ margin:0 0 8px; }
+        .modal .subtitle{ margin:0 0 12px; color:var(--muted); }
+        .modal ul{ margin:8px 0 14px 20px; }
+        .modal-actions{ display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+        .btn-primary{ background:var(--accent); color:#fff; border-color:var(--accent); }
+
+        .settings-grid{ display:grid; gap:12px; }
+        .settings-row{ display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; }
+        .settings-row small{ color:var(--muted); grid-column:1 / -1; }
+
+        @media (max-width: 768px){
+            #game-shell{ padding:6px; }
+            #top-bar{ justify-content:flex-start; }
+            #top-bar button{ font-size:13px; padding:8px 10px; }
+            .modal{ padding:14px; }
+        }
     </style>
 </head>
 <body>
-    <div id="menu">
-        <h1>Mini Game Profesi</h1>
-        <button onclick="startGame('paper')">Paper Work / 2-team</button>
-        <button onclick="startGame('paper_single')">Paper Work / Single-team</button>
+    <div id="app">
+        <div id="menu">
+            <h1>Mini Games</h1>
+            <p>Select a game. Instructions appear before play.</p>
+            <div class="menu-buttons">
+                <button onclick="openInstructionBeforePlay('paper')">Paper Work / 2-team</button>
+                <button onclick="openInstructionBeforePlay('paper_single')">Paper Work / Single-team</button>
+                <button onclick="openInstructionBeforePlay('ticket_triage')">IT Support: Ticket Triage / 2-team</button>
+                <button onclick="openInstructionBeforePlay('ticket_sla')">IT Support: SLA Defender / Single</button>
+            </div>
+        </div>
+
+        <div id="game-shell" aria-live="polite">
+            <div id="top-bar">
+                <div class="group">
+                    <button id="btnMenu">Menu</button>
+                    <button id="btnRestart">Restart</button>
+                    <button id="btnPause">Pause</button>
+                    <button id="btnSound">Sound: On</button>
+                    <button id="btnFullscreen">Fullscreen</button>
+                </div>
+                <div class="group">
+                    <button id="btnSettings">Settings</button>
+                    <button id="btnHelp">Help</button>
+                    <button id="btnShare">Share</button>
+                </div>
+            </div>
+            <div id="viewport">
+                <div id="game-container"></div>
+            </div>
+        </div>
     </div>
-    <div id="game-container"></div>
 
+    <div id="instructionOverlay" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+            <h2 id="instructionTitle">How to play</h2>
+            <p id="instructionDesc" class="subtitle"></p>
+            <ul id="instructionList"></ul>
+            <div class="modal-actions">
+                <button id="instructionClose">Close</button>
+                <button id="instructionStart" class="btn-primary">Start Game</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsOverlay" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+            <h2>Settings</h2>
+            <p class="subtitle">Shared template settings for all current and future games.</p>
+            <div class="settings-grid">
+                <label class="settings-row">
+                    <span>Master Volume</span>
+                    <span><input id="setMasterVolume" type="range" min="0" max="1" step="0.1" value="1"></span>
+                    <small>Controls in-game beep volume multiplier.</small>
+                </label>
+                <label class="settings-row">
+                    <span>Color Theme</span>
+                    <span>
+                        <select id="setTheme">
+                            <option value="light">Light</option>
+                            <option value="high-contrast">High Contrast</option>
+                        </select>
+                    </span>
+                    <small>Template-level visual preference.</small>
+                </label>
+            </div>
+            <div class="modal-actions" style="margin-top:14px;">
+                <button id="settingsClose">Close</button>
+                <button id="settingsSave" class="btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+ 
     <script>
-        let currentGame;
+        let currentGame = null;
+        let activeGameName = null;
+        let pendingGameName = null;
 
-        function startGame(gameName){
-            document.getElementById('menu').style.display='none';
-            document.getElementById('game-container').style.display='block';
+        const defaultGameCatalog = {
+            paper: {
+                title: 'Paper Work (2 Team)',
+                description: 'Race between Team A and Team B to match target numbers first.',
+                instructions: [
+                    'Each sheet has a value: A1=16, A2=8, A3=4, A4=2, A5=1.',
+                    'Select a combination whose sum equals the target in the center bubble.',
+                    'First team to match the target scores a point.',
+                    'Reach 8 points first to win. If turns end first, highest score wins.'
+                ]
+            },
+            paper_single: {
+                title: 'Paper Work (Single Player)',
+                description: 'Complete as many exact target matches as possible before time runs out.',
+                instructions: [
+                    'Each sheet has a value: A1=16, A2=8, A3=4, A4=2, A5=1.',
+                    'Tap sheets to build the exact target number for each turn.',
+                    'You must complete 10 turns within 60 seconds.',
+                    'If time reaches 0, the round ends.'
+                ]
+            },
+            ticket_triage: {
+                title: 'IT Support: Ticket Triage Rush (2 Team)',
+                description: 'Race to correctly categorize IT support tickets before the other team!',
+                instructions: [
+                    'A support ticket description appears in the center bubble.',
+                    'Click the correct category: Hardware, Software, Network, or Security.',
+                    'First team to click the correct category scores a point.',
+                    'Wrong answer: your buttons are locked for 3 seconds — choose carefully!',
+                    'First team to reach 8 points wins. After 15 turns, highest score wins.'
+                ]
+            },
+            ticket_sla: {
+                title: 'IT Support: Ticket Triage + SLA Defender',
+                description: 'Categorize IT tickets correctly before their SLA countdown expires!',
+                instructions: [
+                    'Up to 4 tickets appear at once, each with a priority (P1–P4) and SLA timer bar.',
+                    'Click a ticket to select it (it will highlight), then click the correct category button.',
+                    'Correct answer: score points and the ticket is resolved.',
+                    'Wrong answer: lose 1 life. SLA breach (timer hits 0): also lose 1 life.',
+                    'P1=40pts (15s), P2=30pts (25s), P3=20pts (40s), P4=10pts (60s).',
+                    'You have 3 lives. Resolve all 20 tickets to win!'
+                ]
+            }
+        };
 
-            if(currentGame) currentGame.destroy(true);
+        function getRuntimeMeta(gameName){
+            const registered = (window.GameTemplates && window.GameTemplates[gameName]) || null;
+            const base = defaultGameCatalog[gameName] || { title: gameName, description: '', instructions: [] };
+            return {
+                title: registered?.title || base.title,
+                description: registered?.description || base.description,
+                instructions: registered?.instructions || base.instructions,
+                settingsSchema: registered?.settingsSchema || {
+                    masterVolume: { type:'range', min:0, max:1, step:0.1, default:1 },
+                    theme: { type:'select', options:['light','high-contrast'], default:'light' }
+                }
+            };
+        }
 
-            // Hapus script lama jika ada
+        const storageKey = 'gameShellSettings';
+        function loadSettings(){
+            try{
+                return Object.assign({ masterVolume:1, theme:'light' }, JSON.parse(localStorage.getItem(storageKey) || '{}'));
+            }catch(_){
+                return { masterVolume:1, theme:'light' };
+            }
+        }
+
+        window.GameShell = {
+            state: {
+                paused:false,
+                muted:false,
+                fullscreen:false,
+                settings: loadSettings()
+            },
+            getActiveGameName: () => activeGameName,
+            getGameMeta: () => getRuntimeMeta(activeGameName),
+            getSettings: () => window.GameShell.state.settings
+        };
+
+        function persistSettings(){
+            try{ localStorage.setItem(storageKey, JSON.stringify(window.GameShell.state.settings)); }catch(_){ }
+        }
+
+        function applyTheme(){
+            if(window.GameShell.state.settings.theme === 'high-contrast'){
+                document.documentElement.style.setProperty('--bg', '#0b1020');
+                document.documentElement.style.setProperty('--panel', '#111827');
+                document.documentElement.style.setProperty('--text', '#f9fafb');
+                document.documentElement.style.setProperty('--muted', '#cbd5e1');
+                document.documentElement.style.setProperty('--line', '#334155');
+                document.documentElement.style.setProperty('--accent', '#38bdf8');
+            }else{
+                document.documentElement.style.setProperty('--bg', '#f3f6fb');
+                document.documentElement.style.setProperty('--panel', '#ffffff');
+                document.documentElement.style.setProperty('--text', '#111827');
+                document.documentElement.style.setProperty('--muted', '#6b7280');
+                document.documentElement.style.setProperty('--line', '#d1d5db');
+                document.documentElement.style.setProperty('--accent', '#2563eb');
+            }
+        }
+        applyTheme();
+
+        function setButtonLabels(){
+            document.getElementById('btnPause').textContent = window.GameShell.state.paused ? 'Resume' : 'Pause';
+            document.getElementById('btnSound').textContent = window.GameShell.state.muted ? 'Sound: Off' : 'Sound: On';
+            document.getElementById('btnFullscreen').textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+        }
+
+        function clearOverlays(){
+            document.getElementById('instructionOverlay').classList.remove('show');
+            document.getElementById('settingsOverlay').classList.remove('show');
+        }
+
+        function showInstructions(gameName, allowStart){
+            const meta = getRuntimeMeta(gameName);
+            document.getElementById('instructionTitle').textContent = meta.title;
+            document.getElementById('instructionDesc').textContent = meta.description || 'Follow these steps before playing.';
+            const ul = document.getElementById('instructionList');
+            ul.innerHTML = '';
+            (meta.instructions || []).forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                ul.appendChild(li);
+            });
+            const startBtn = document.getElementById('instructionStart');
+            startBtn.style.display = allowStart ? '' : 'none';
+            document.getElementById('instructionOverlay').classList.add('show');
+        }
+
+        function openInstructionBeforePlay(gameName){
+            pendingGameName = gameName;
+            showInstructions(gameName, true);
+        }
+
+        function destroyCurrentGame(){
+            if(currentGame){
+                try{ currentGame.destroy(true); }catch(_){ }
+                currentGame = null;
+            }
             const oldScript = document.getElementById('gameScript');
             if(oldScript) oldScript.remove();
+        }
 
-            // Load main.js dari folder game
+        function returnToMenu(){
+            destroyCurrentGame();
+            clearOverlays();
+            activeGameName = null;
+            pendingGameName = null;
+            window.GameShell.state.paused = false;
+            document.getElementById('game-shell').classList.remove('active');
+            document.getElementById('menu').style.display = 'block';
+            setButtonLabels();
+        }
+
+        function launchGame(gameName){
+            clearOverlays();
+            destroyCurrentGame();
+
+            activeGameName = gameName;
+            window.GameShell.state.paused = false;
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('game-shell').classList.add('active');
+
             const script = document.createElement('script');
             script.src = `games/${gameName}/main.js`;
             script.id = 'gameScript';
             script.onload = () => {
+                const sceneFactory = window[gameName+'Scene'];
+                if(typeof sceneFactory !== 'function'){
+                    alert('Game scene not found.');
+                    returnToMenu();
+                    return;
+                }
                 const config = {
                     type: Phaser.AUTO,
                     parent: 'game-container',
                     backgroundColor: '#ffffff',
                     physics: { default:'arcade', arcade:{ debug:false } },
+                    audio: { disableWebAudio:false },
                     scale: {
                         mode: Phaser.Scale.RESIZE,
                         autoCenter: Phaser.Scale.CENTER_BOTH,
-                        width: 1100,
-                        height: 700
+                        width: window.innerWidth,
+                        height: window.innerHeight - 110
                     },
-                    scene: window[gameName+'Scene']()
+                    scene: sceneFactory()
                 };
                 currentGame = new Phaser.Game(config);
+                if(currentGame.sound){ currentGame.sound.mute = !!window.GameShell.state.muted; }
+                setButtonLabels();
             };
             document.body.appendChild(script);
         }
+
+        function getAllScenes(){
+            if(!currentGame || !currentGame.scene) return [];
+            try{ return currentGame.scene.getScenes(false) || []; }catch(_){ return []; }
+        }
+
+        function pauseResumeToggle(){
+            const scenes = getAllScenes();
+            if(!scenes.length) return;
+            if(window.GameShell.state.paused){
+                scenes.forEach(s => { try{ s.scene.resume(); }catch(_){ } });
+                window.GameShell.state.paused = false;
+            }else{
+                scenes.forEach(s => { try{ s.scene.pause(); }catch(_){ } });
+                window.GameShell.state.paused = true;
+            }
+            setButtonLabels();
+        }
+
+        function restartGame(){
+            const scenes = getAllScenes();
+            scenes.forEach(s => { try{ s.scene.restart(); }catch(_){ } });
+            window.GameShell.state.paused = false;
+            setButtonLabels();
+        }
+
+        function toggleSound(){
+            window.GameShell.state.muted = !window.GameShell.state.muted;
+            if(currentGame && currentGame.sound){
+                currentGame.sound.mute = window.GameShell.state.muted;
+            }
+            setButtonLabels();
+        }
+
+        async function toggleFullscreen(){
+            const root = document.getElementById('app');
+            try{
+                if(document.fullscreenElement){
+                    await document.exitFullscreen();
+                }else if(root.requestFullscreen){
+                    await root.requestFullscreen();
+                }
+            }catch(_){ }
+            setButtonLabels();
+        }
+
+        function openSettings(){
+            const s = window.GameShell.state.settings;
+            document.getElementById('setMasterVolume').value = String(s.masterVolume);
+            document.getElementById('setTheme').value = s.theme;
+            document.getElementById('settingsOverlay').classList.add('show');
+        }
+
+        function saveSettings(){
+            window.GameShell.state.settings.masterVolume = Number(document.getElementById('setMasterVolume').value);
+            window.GameShell.state.settings.theme = document.getElementById('setTheme').value;
+            persistSettings();
+            applyTheme();
+            document.getElementById('settingsOverlay').classList.remove('show');
+        }
+
+        function openHelp(){
+            if(!activeGameName) return;
+            showInstructions(activeGameName, false);
+        }
+
+        async function shareGame(){
+            const meta = getRuntimeMeta(activeGameName || 'paper');
+            const text = `Play ${meta.title} on Mini Game Profesi!`;
+            const url = window.location.href;
+            try{
+                if(navigator.share){
+                    await navigator.share({ title: meta.title, text, url });
+                }else if(navigator.clipboard && navigator.clipboard.writeText){
+                    await navigator.clipboard.writeText(url);
+                    alert('Game link copied to clipboard.');
+                }else{
+                    alert(url);
+                }
+            }catch(_){ }
+        }
+
+        document.getElementById('instructionClose').onclick = () => {
+            clearOverlays();
+            pendingGameName = null;
+        };
+        document.getElementById('instructionStart').onclick = () => {
+            if(pendingGameName) launchGame(pendingGameName);
+            pendingGameName = null;
+        };
+        document.getElementById('settingsClose').onclick = () => document.getElementById('settingsOverlay').classList.remove('show');
+        document.getElementById('settingsSave').onclick = saveSettings;
+
+        document.getElementById('btnMenu').onclick = returnToMenu;
+        document.getElementById('btnRestart').onclick = restartGame;
+        document.getElementById('btnPause').onclick = pauseResumeToggle;
+        document.getElementById('btnSound').onclick = toggleSound;
+        document.getElementById('btnFullscreen').onclick = toggleFullscreen;
+        document.getElementById('btnSettings').onclick = openSettings;
+        document.getElementById('btnHelp').onclick = openHelp;
+        document.getElementById('btnShare').onclick = shareGame;
+
+        document.addEventListener('fullscreenchange', setButtonLabels);
+
+        window.openInstructionBeforePlay = openInstructionBeforePlay;
+        window.returnToMenu = returnToMenu;
+
+        setButtonLabels();
+        window.addEventListener('resize', () => {
+            if(currentGame && currentGame.scale){
+                try{ currentGame.scale.resize(window.innerWidth, Math.max(420, window.innerHeight - 110)); }catch(_){ }
+            }
+        });
+        window.addEventListener('beforeunload', () => { try{ destroyCurrentGame(); }catch(_){ } });
     </script>
 </body>
 </html>

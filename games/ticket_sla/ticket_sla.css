@@ -1,0 +1,4 @@
+/* Ticket Triage + SLA Defender — game-specific styles */
+#game-container canvas {
+    border-radius: 14px;
+}
